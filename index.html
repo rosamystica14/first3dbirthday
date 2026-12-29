@@ -63,6 +63,11 @@ section.party.gal{min-height:100vh;justify-content:center;align-items:center;tex
 #view .go{margin-top:10px;border:0;font:inherit;cursor:pointer}#view::backdrop{background:#0b1238d0}
 @media(max-width:600px){#sky{grid-template-columns:1fr 1fr}#ride{--r:34vw;height:420px}.horse{width:118px;margin-left:-59px;top:135px}}
 @media(prefers-reduced-motion:reduce){.lantern span{animation:none}}
+header{position:absolute}
+section.party#play,section.party#last{min-height:0;justify-content:center;align-items:center;padding-top:72px;padding-bottom:88px}
+#last{background:linear-gradient(#bfe3ff,#ffd3e4);text-align:center}
+footer p{max-width:none;margin:8px auto}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 </style>
 </head>
 <body>
@@ -85,7 +90,11 @@ section.party.gal{min-height:100vh;justify-content:center;align-items:center;tex
 <section class="party gal" id="lanterns"><h2>Lantern sky</h2><p>Tap a lantern to bring a memory close.</p><div id="sky"></div></section>
 <dialog id="view" aria-label="Photo"><figure><img alt=""><figcaption></figcaption></figure><form method="dialog"><button class="go">Close</button></form></dialog>
 <section class="party" id="play"><i class="toy" aria-hidden="true" style="--t:#a98bf0;left:54%;top:18%"></i><i class="toy" aria-hidden="true" style="--t:#ff6f9f;left:88%;top:62%;animation-delay:-2s"></i><div class="card"><h2>Play with me!</h2><p>Pop 12 balloons in 25 seconds. Grab gold ones for extra time, dodge the storm clouds, then blow out my candle.</p><button class="go" id="start" type="button">Play balloon pop</button></div></section>
-<footer>Made with love by <strong>My Dear Page</strong><br><a target="_blank" rel="noopener" href="https://wa.me/919952183363">WhatsApp +91 99521 83363</a></footer>
+<section id="last" class="party"><div class="card"><h2>See you there!</h2><p><strong>Sunday, 17 January 2027</strong>4:00 PM to 7:00 PM<br>Rainbow Garden Hall, 12 Lotus Street, Anna Nagar, Chennai 600040</p><a class="go wa" target="_blank" rel="noopener" href="https://wa.me/919952183363?text=Hi%21%20We%E2%80%99d%20love%20to%20come%20to%20Ari%E2%80%99s%20first%20birthday%20on%2017%20January.">RSVP on WhatsApp</a></div></section>
+<footer><strong>My Dear Page</strong><p>Made with love for little moments</p>
+<p><a target="_blank" rel="noopener" href="https://wa.me/919952183363">WhatsApp +91 99521 83363</a></p>
+<p>Website: [add website]<br>Instagram: [add Instagram handle]<br>Email: [add email address]</p>
+<small>© 2026 My Dear Page</small></footer>
 </main>
 <script>
 const labels=['Newborn','3 months','6 months','9 months','Almost one','One!'];
@@ -301,7 +310,7 @@ function tick(now){
   frame.style.opacity=1-cl((q-.45)/.4);
   frame.style.boxShadow=glow>.01?`0 0 ${90*glow}px ${30*glow}px #ffe27a`:'';
   pic.style.filter=`brightness(${1+glow*.5})`;
-  cv.style.opacity=cl(q*8)*cl((document.getElementById('carousel').getBoundingClientRect().top/H-.3)/.6);
+  cv.style.opacity=cl(q*8)*cl((document.getElementById(still?'carousel':'play').getBoundingClientRect().top/H-.2)/.6);
   frame.style.visibility=q>.85?'hidden':'';
   if(q<.005)return;
   const f=pic.getBoundingClientRect();
@@ -309,13 +318,13 @@ function tick(now){
   const P1=wide?[W*.72,H*.53,H*.6]:[W*.5,H*.77,H*.32];
   const P2=wide?[W*.75,H*.55,H*.55]:[W*.6,H*.78,H*.3];
   const A=q<1?P0:P1,B=q<1?P1:P2,m=q<1?out:go;
-  const x=lerp(A[0],B[0],m),y=lerp(A[1],B[1],m)+moving*H*(q<1?-.08:.1),h=lerp(A[2],B[2],m)*(1+moving*.12);
+  let x=lerp(A[0],B[0],m),y=lerp(A[1],B[1],m)+moving*H*(q<1?-.08:.1),h=lerp(A[2],B[2],m)*(1+moving*.12);
+  const roam=still?0:ease(cl((H-document.getElementById('carousel').getBoundingClientRect().top)/(H*.8)));
+  x=lerp(x,W*(.5+.38*Math.sin(t*.55)),roam);y=lerp(y,H*(.5+.34*Math.sin(t*.83+1)),roam);h=lerp(h,H*(wide?.3:.2),roam);
   const vx=(x-px)/W/dt,vy=(y-py)/H/dt;px=x;py=y;
   const hh=Math.tan(15*Math.PI/180)*10,hw=hh*cam.aspect,hover=still?0:Math.sin(t*2.1)*.09+Math.sin(t*3.7)*.03;
   flight.position.set((x/W*2-1)*hw+mx*.15,(1-y/H*2)*hh+hover-my*.1,0);
   flight.scale.setScalar(h/H*2*hh/3.6);
-  const ft=document.querySelector('footer').getBoundingClientRect().top;
-  flight.position.y=Math.max(flight.position.y,(1-(ft-h*.6)/H*2)*hh);
   // one happy spin on the way out, then turn toward the card
   body.rotation.y=(q<1?(still?0:out*Math.PI*2):-.45*go)+mx*.35;
   body.rotation.z=Math.max(-.45,Math.min(.45,-vx*.5))+Math.sin(t*1.7)*.05;
@@ -483,6 +492,26 @@ new IntersectionObserver(([e])=>{if(e.isIntersecting===seen)return;seen=e.isInte
 const sky=$('sky');
 photos.forEach((_,i)=>{const l=card(sky,'lantern',i,true);l.style.setProperty('--z',[40,-90,0,-60,60,-30][i%6]+'px');l.style.setProperty('--d',-i*.9+'s');l.onclick=()=>open(i,l)});
 if(!still)addEventListener('pointermove',e=>{sky.style.setProperty('--x',(e.clientX/innerWidth-.5)*16+'deg');sky.style.setProperty('--y',(.5-e.clientY/innerHeight)*8+'deg')});
+})();
+</script>
+<canvas id="stars" aria-hidden="true"></canvas>
+<script>
+(()=>{
+const cv=document.getElementById('stars'),c=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W,H,a;
+function size(){const r=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);
+  a=Array.from({length:W<760?36:70},()=>({x:Math.random()*W,y:Math.random()*H,r:2+Math.random()*4,v:10+Math.random()*22,p:Math.random()*7}));if(still)draw(0)}
+function draw(t){
+  c.clearRect(0,0,W,H);
+  for(const s of a){
+    const x=s.x+Math.sin(t/1400+s.p)*18,y=((s.y-t/1000*s.v)%H+H)%H;
+    c.globalAlpha=.45+.45*Math.sin(t/420+s.p*3);c.beginPath();
+    for(let i=0;i<8;i++){const g=i*Math.PI/4,d=i%2?s.r*.38:s.r;c.lineTo(x+Math.cos(g)*d,y+Math.sin(g)*d)}
+    c.closePath();c.fillStyle='#fff4a8';c.strokeStyle='#f2a01e';c.lineWidth=.8;c.fill();c.stroke();
+  }
+}
+addEventListener('resize',size);size();
+if(!still)requestAnimationFrame(function f(t){draw(t);requestAnimationFrame(f)});
 })();
 </script>
 </body>
